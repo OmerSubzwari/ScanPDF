@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A page inside scanner viewfinder brackets, with a scan line across it.
+    Adaptive icons are 108x108; launchers may crop to a 66-unit circle in the middle,
+    so everything stays within that area.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Viewfinder corner brackets -->
+    <path
+        android:pathData="M32,41 L32,32 L41,32 M67,32 L76,32 L76,41 M76,67 L76,76 L67,76 M41,76 L32,76 L32,67"
+        android:strokeWidth="3.5"
+        android:strokeColor="#F6F3EA"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Page with a folded corner -->
+    <path android:fillColor="#F6F3EA" android:pathData="M42,39 H59 L66,46 V69 H42 Z" />
+    <path android:fillColor="#D8D2C2" android:pathData="M59,39 V46 H66 Z" />
+
+    <!-- Text lines -->
+    <path
+        android:fillColor="#9DB8B3"
+        android:pathData="M46,48 H55 V50.5 H46 Z M46,58 H62 V60.5 H46 Z M46,63.5 H56 V66 H46 Z" />
+
+    <!-- Scan line -->
+    <path
+        android:pathData="M36,54 H72"
+        android:strokeWidth="2.5"
+        android:strokeColor="#F4B740"
+        android:strokeLineCap="round" />
+</vector>

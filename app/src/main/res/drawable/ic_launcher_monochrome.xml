@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Single-color version for Android's "themed icons", which tint it to match the wallpaper.
+    Brackets and page are solid; the text lines and scan line are cut out of the page.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:pathData="M32,41 L32,32 L41,32 M67,32 L76,32 L76,41 M76,67 L76,76 L67,76 M41,76 L32,76 L32,67"
+        android:strokeWidth="3.5"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Page outline minus the text lines and scan line (evenOdd punches the holes) -->
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M42,39 H59 L66,46 V69 H42 Z M46,48 H55 V50.5 H46 Z M46,52.75 H62 V55.25 H46 Z M46,58 H62 V60.5 H46 Z M46,63.5 H56 V66 H46 Z" />
+</vector>
