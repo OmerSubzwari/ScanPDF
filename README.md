@@ -19,6 +19,14 @@
   <a href="../../releases/latest"><b>⬇ Download the latest APK</b></a>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/editor.jpg" alt="Page editor with the Magic filter" width="250">
+  &nbsp;
+  <img src="docs/screenshots/document.jpg" alt="A scanned document with four pages" width="250">
+  &nbsp;
+  <img src="docs/screenshots/home.jpg" alt="Home page with a document card" width="250">
+</p>
+
 ---
 
 ## Features
