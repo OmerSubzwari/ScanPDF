@@ -58,6 +58,10 @@ See the [changelog](CHANGELOG.md) for what's new in each version.
 - **Private storage.** Documents are kept in the app's own storage, which other apps can't read. Cloud backup is turned off.
 - Scanning uses Google's on-device ML Kit Document Scanner, which runs inside Google Play Services.
 
+## Open source
+
+All of ScanPDF's source code is in this repository, so you can check exactly what the app does before installing it, or build the APK yourself (see [Build from source](#build-from-source)). Download it with **Code → Download ZIP** at the top of this page, or from the **Source code** links on each [release](../../releases/latest).
+
 ## Install
 
 1. Download `ScanPDF-vX.X-debug.apk` from [Releases](../../releases/latest).
