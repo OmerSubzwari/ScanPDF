@@ -114,6 +114,9 @@ To release a new version, change `appVersion` and increase `versionCode` in [`ap
 
 **Built with:** Kotlin, Jetpack Compose (Material 3), [ML Kit Document Scanner](https://developers.google.com/ml-kit/vision/doc-scanner), [Reorderable](https://github.com/Calvin-LL/Reorderable), and a small custom PDF writer.
 
+## Credits
+Testing and QA: [Usman Akram]
+
 ## License
 
 [MIT](LICENSE): free to use, change and share, as long as the license and copyright notice stay with it.
