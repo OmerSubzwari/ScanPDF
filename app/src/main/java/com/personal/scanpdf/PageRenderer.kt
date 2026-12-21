@@ -36,6 +36,8 @@ data class PageEdits(
     val brightness: Float = 0f,
     /** 0.6 (flatter) to 1.6 (punchier). */
     val contrast: Float = 1f,
+    /** Cover boxes, pen lines and text drawn on the finished page (see Markup.kt). */
+    val markup: List<MarkupItem> = emptyList(),
 )
 
 /** One page of a document: its image file and the edits applied to it. */
@@ -51,7 +53,18 @@ object PageRenderer {
         if (shaped !== original) original.recycle()
         val colored = applyColor(shaped, edits)
         if (colored !== shaped) shaped.recycle()
-        return colored
+        return applyMarkup(colored, edits.markup)
+    }
+
+    /**
+     * Draws markup last, so no filter or brightness setting changes its colors. On export this bakes
+     * covers into the page picture, so they can't be removed from the PDF.
+     */
+    private fun applyMarkup(src: Bitmap, markup: List<MarkupItem>): Bitmap {
+        if (markup.isEmpty()) return src
+        val out = if (src.isMutable) src else src.copy(Bitmap.Config.ARGB_8888, true).also { src.recycle() }
+        MarkupPainter.draw(Canvas(out), markup, out.width.toFloat(), out.height.toFloat())
+        return out
     }
 
     /** Applies crop and rotation. Returns [src] itself if there is nothing to do. */

@@ -4,7 +4,7 @@ plugins {
 }
 
 // The app's version, shown in Android's app info. Change it here when you release an update.
-val appVersion = "1.4"
+val appVersion = "1.5"
 
 // Output file name, e.g. ScanPDF-v1.0-debug.apk instead of app-debug.apk
 base {
@@ -24,7 +24,7 @@ android {
         applicationId = "com.personal.scanpdf"
         minSdk = 28 // Android 9+
         targetSdk = 37
-        versionCode = 5
+        versionCode = 6
         versionName = appVersion
     }
 
@@ -58,4 +58,6 @@ dependencies {
 
     // Unit tests that run on the PC (not shipped in the app)
     testImplementation("junit:junit:4.13.2")
+    // Android's org.json is only a stub in PC tests; this real copy lets MarkupJsonTest run
+    testImplementation("org.json:json:20261213")
 }

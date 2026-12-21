@@ -1,6 +1,7 @@
 package com.personal.scanpdf
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -118,5 +119,21 @@ class PageStyleTest {
         assertEquals(PageStyle(PageFilter.MAGIC, 0.1f, 1.2f), page.edits.style())
         assertEquals(0, page.edits.rotation)
         assertNull(page.edits.crop)
+    }
+    @Test
+    fun applyToAllKeepsEachPagesMarkup() {
+        val m1 = listOf<MarkupItem>(Cover(Rect(0.1f, 0.1f, 0.4f, 0.2f), white = false))
+        val m2 = listOf<MarkupItem>(Label("Hi", Offset(0.5f, 0.5f), Markup.RED, 0.03f, 0))
+        val a = p1.copy(edits = p1.edits.copy(markup = m1))
+        val b = p2.copy(edits = p2.edits.copy(markup = m2))
+        val result = DocumentStyles.applyToAll(doc(listOf(a, b)), PageStyle(PageFilter.MAGIC, 0f, 1f))
+        assertEquals(m1, result.pages[0].edits.markup)
+        assertEquals(m2, result.pages[1].edits.markup)
+    }
+
+    @Test
+    fun retakeDropsMarkup() {
+        val old = p1.copy(edits = p1.edits.copy(markup = listOf(Cover(Rect(0.1f, 0.1f, 0.4f, 0.2f), white = true))))
+        assertEquals(emptyList<MarkupItem>(), DocumentStyles.retake(old, "new.img").edits.markup)
     }
 }

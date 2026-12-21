@@ -86,6 +86,7 @@ class DocumentStore(context: Context) {
                 filter = runCatching { PageFilter.valueOf(o.optString("filter")) }.getOrDefault(PageFilter.ORIGINAL),
                 brightness = o.optDouble("brightness", 0.0).toFloat(),
                 contrast = o.optDouble("contrast", 1.0).toFloat(),
+                markup = MarkupJson.read(o.optJSONArray("markup")),
             ),
         )
     }
@@ -99,6 +100,8 @@ class DocumentStore(context: Context) {
             .put("brightness", e.brightness.toDouble())
             .put("contrast", e.contrast.toDouble())
         e.crop?.let { c -> o.put("crop", JSONArray(c.flatMap { listOf(it.x.toDouble(), it.y.toDouble()) })) }
+        // Optional key: pages without markup are written exactly as before.
+        if (e.markup.isNotEmpty()) o.put("markup", MarkupJson.write(e.markup))
         return o
     }
 

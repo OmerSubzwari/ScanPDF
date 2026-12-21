@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -15,13 +14,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -44,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
@@ -63,7 +68,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -96,7 +100,21 @@ fun PageEditor(
     var filter by remember { mutableStateOf(page.edits.filter) }
     val brightness = rememberSliderState(page.edits.brightness, trackRange = -0.3f..0.3f)
     val contrast = rememberSliderState(page.edits.contrast, trackRange = 0.6f..1.6f)
-    var cropTab by remember { mutableStateOf(false) }
+    // 0 = Adjust, 1 = Crop & rotate, 2 = Markup.
+    var tab by remember { mutableIntStateOf(0) }
+    val markup = rememberMarkupEditorState(page.edits.markup)
+    // A crop change waiting for the user to OK removing the markup (see the dialog below).
+    var pendingCropChange by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    /** Markup belongs to the finished page, so a new crop would misplace it: ask first. */
+    fun guardCrop(change: () -> Unit): Boolean {
+        if (markup.saved.isEmpty()) {
+            change()
+            return true
+        }
+        pendingCropChange = change
+        return false
+    }
 
     fun currentEdits() = PageEdits(
         rotation = rotation,
@@ -104,6 +122,7 @@ fun PageEditor(
         filter = filter,
         brightness = brightness.value,
         contrast = contrast.value,
+        markup = markup.saved,
     )
 
     // The scanned image, loaded once.
@@ -117,7 +136,7 @@ fun PageEditor(
     // Crop tab: the whole rotated page, with handles on top. Adjust tab: the cropped result.
     // Shadow removal needs real processing, so it re-renders when the filter changes;
     // the remaining color changes are applied live by the Image itself, so sliders stay smooth.
-    val cropForPreview = if (cropTab) null else corners.toList()
+    val cropForPreview = if (tab == 1) null else corners.toList()
     val cleaning = filter.takeIf { it.removesShadows }
     var preview by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(original, rotation, cropForPreview, cleaning) {
@@ -143,13 +162,22 @@ fun PageEditor(
             )
         },
         bottomBar = {
-            Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-                PrimaryTabRow(selectedTabIndex = if (cropTab) 1 else 0) {
-                    Tab(selected = !cropTab, onClick = { cropTab = false }, text = { Text("Adjust") })
-                    Tab(selected = cropTab, onClick = { cropTab = true }, text = { Text("Crop & rotate") })
+            // The keyboard (for Markup text) pushes the panel up instead of covering it.
+            Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))) {
+                PrimaryTabRow(selectedTabIndex = tab) {
+                    listOf("Adjust", "Crop & rotate", "Markup").forEachIndexed { i, label ->
+                        Tab(selected = tab == i, onClick = {
+                            markup.select(null)
+                            tab = i
+                        }, text = { Text(label) })
+                    }
                 }
-                Box(Modifier.fillMaxWidth().height(232.dp).padding(16.dp)) {
-                    if (cropTab) {
+                // While typing Markup text the panel shrinks to just the text field (see MarkupPanel).
+                val typing = tab == 2 && WindowInsets.ime.getBottom(LocalDensity.current) > 0 && markup.selectedItem is Label
+                Box(Modifier.fillMaxWidth().then(if (typing) Modifier else Modifier.height(232.dp)).padding(16.dp)) {
+                    if (tab == 2) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) { MarkupPanel(markup, typing) }
+                    } else if (tab == 1) {
                         Column(
                             Modifier.verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -160,10 +188,17 @@ fun PageEditor(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                OutlinedButton(onClick = { rotation = (rotation + 90) % 360 }) { Text("Rotate 90°") }
                                 OutlinedButton(onClick = {
-                                    corners.clear()
-                                    corners.addAll(PageRenderer.FULL_CROP)
+                                    rotation = (rotation + 90) % 360
+                                    markup.rotate()
+                                }) { Text("Rotate 90°") }
+                                OutlinedButton(onClick = {
+                                    if (corners.toList() != PageRenderer.FULL_CROP) {
+                                        guardCrop {
+                                            corners.clear()
+                                            corners.addAll(PageRenderer.FULL_CROP)
+                                        }
+                                    }
                                 }) { Text("Reset crop") }
                             }
                         }
@@ -194,25 +229,34 @@ fun PageEditor(
             val image = preview
             when {
                 image == null -> CircularProgressIndicator()
-                cropTab -> CropView(image, corners, rotation, colorFilter, Modifier.fillMaxSize())
-                else -> Image(
-                    image,
-                    contentDescription = "Page $pageNumber",
-                    contentScale = ContentScale.Fit,
-                    colorFilter = colorFilter,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                tab == 1 -> CropView(image, corners, rotation, colorFilter, Modifier.fillMaxSize()) { guardCrop {} }
+                else -> MarkupPage(image, "Page $pageNumber", colorFilter, markup, editable = tab == 2, Modifier.fillMaxSize())
             }
         }
+    }
+
+    pendingCropChange?.let { change ->
+        AlertDialog(
+            onDismissRequest = { pendingCropChange = null },
+            text = { Text("This page has markup. Changing the crop will remove it.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    markup.clear()
+                    change()
+                    pendingCropChange = null
+                }) { Text("Remove markup") }
+            },
+            dismissButton = { TextButton(onClick = { pendingCropChange = null }) { Text("Cancel") } },
+        )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LabeledSlider(label: String, state: SliderState) {
+fun LabeledSlider(label: String, state: SliderState, onChange: (Float) -> Unit = { state.value = it }) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(88.dp))
-        Slider(state = state, onValueChange = { state.value = it })
+        Slider(state = state, onValueChange = onChange)
     }
 }
 
@@ -227,8 +271,11 @@ private fun CropView(
     rotation: Int,
     colorFilter: ColorFilter,
     modifier: Modifier,
+    beforeCropChange: () -> Boolean,
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
+    // The gesture handler outlives recompositions, so read the latest callback through this.
+    val canChange by rememberUpdatedState(beforeCropChange)
     val touchRadius = with(LocalDensity.current) { 48.dp.toPx() }
 
     BoxWithConstraints(modifier) {
@@ -259,6 +306,8 @@ private fun CropView(
                         // Grab the nearest handle (corner or side), if the finger is close enough to it.
                         val nearest = (0 until 8).minBy { (handleAt(it) - start).getDistance() }
                         dragging = if ((handleAt(nearest) - start).getDistance() <= touchRadius) nearest else -1
+                        // A page with markup asks before its crop changes; this drag is ignored meanwhile.
+                        if (dragging >= 0 && !canChange()) dragging = -1
                     },
                     onDragEnd = { dragging = -1 },
                     onDragCancel = { dragging = -1 },
