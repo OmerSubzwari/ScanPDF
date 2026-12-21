@@ -43,6 +43,7 @@
 - Magic filter: white paper, deep clear ink and crisp lines, like CamScanner, with colored marks kept
 - Brightness and contrast sliders
 - Apply to all pages: give every page the same filter and sliders in one tap, with Undo. New pages follow it, and Settings has a default filter for new documents
+- Markup: cover private details with a solid black or white box, draw with a pen, or add text, with undo and redo. Covers are baked into the exported PDF, so they can't be removed
 - Retake a single page without rescanning the rest
 - Edits never touch the original scan, so you can undo or change them at any time
 
