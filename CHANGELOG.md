@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.5 (2026-12-21)
+
+### New
+- **Markup tab** in the page editor, with three tools:
+  - **Cover:** drag to draw a black or white box over anything you want to hide. In the exported or shared PDF the box is part of the page picture, so it can't be removed.
+  - **Pen:** draw freehand in black, blue, red or green, with adjustable thickness. Tap a line to delete it.
+  - **Text:** tap the page and type. Choose a colour and size, and drag the text to move it. Text always stays on the page.
+- Tap a cover or text to select it: move it, resize it (covers) or delete it. Undo and redo work for all markup.
+- Markup shows on thumbnails, export and share. The original scan is never changed, so markup can be edited or removed later.
+- Rotate 90° turns the markup with the page. Changing the crop of a page with markup asks first, because it removes the markup.
+
+### Developer
+- New files: `Markup.kt` (model, rotation, hit-testing, undo history), `MarkupJson.kt` (an optional `"markup"` array per page in `doc.json`, so old documents still open), `MarkupPainter.kt` (one painter for the editor and the export) and `MarkupEditor.kt` (the tab).
+- New tests: `MarkupTest`, `MarkupJsonTest`, `MarkupEditorStateTest`, plus two `PageStyleTest` cases. The test-only `org.json` dependency isn't shipped in the APK.
+
 ## v1.4 (2026-12-15)
 
 First public release of the source code.
